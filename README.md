@@ -68,20 +68,28 @@ UDP ports Remote Play needs to `127.0.0.1` on the console.
 
 ## Install
 
-You need **both** release files. Keep their names and keep them together:
+You need **both** release files. Keep their names. They go in two different
+places — the launcher is an ordinary payload, the Go image is read from a fixed
+path:
 
-- `orbistunnel.elf` — small launcher loaded by the ELF loader.
+- `orbistunnel.elf` — small launcher loaded by the ELF loader. Lives wherever
+  your payloads live, e.g. `/data/payloads/orbistunnel.elf`.
 - `orbistunnel.go` — the multi-megabyte Go PIE image the launcher loads from
-  `/data/tailscale/orbistunnel.go` at runtime. (It's a compiled image, not
-  source code you build on the PS4.)
+  `/data/tailscale/orbistunnel.go` at runtime. That path is compiled in, so it
+  has to be exactly there. (It's a compiled image, not source code you build on
+  the PS4.)
 
-1. Copy both files to `/data/tailscale/` on the console (GoldHEN FTP on port
-   `2121`, USB, or your payload manager):
+1. Copy the two files to their locations (GoldHEN FTP on port `2121`, USB, or
+   your payload manager):
 
    ```bash
-   curl -T orbistunnel.elf --user anonymous: ftp://<ps4-lan-ip>:2121/data/tailscale/orbistunnel.elf
+   curl -T orbistunnel.elf --user anonymous: ftp://<ps4-lan-ip>:2121/data/payloads/orbistunnel.elf
    curl -T orbistunnel.go  --user anonymous: ftp://<ps4-lan-ip>:2121/data/tailscale/orbistunnel.go
    ```
+
+   If `/data/tailscale/` doesn't exist yet, create it first — the launcher
+   doesn't create it for you, and a missing folder just means the Go image
+   never loads.
 
 2. Create `/data/tailscale/config.json`. Only `authKey` is required for
    headless login; everything else has defaults:
@@ -108,7 +116,7 @@ You need **both** release files. Keep their names and keep them together:
    python3 - <<'EOF'
    import socket
    s = socket.create_connection(("<ps4-lan-ip>", 9021), 5)
-   s.sendall(b"file:/data/tailscale/orbistunnel.elf\n")
+   s.sendall(b"file:/data/payloads/orbistunnel.elf\n")
    s.shutdown(socket.SHUT_WR)
    s.close()
    EOF
@@ -119,15 +127,19 @@ You need **both** release files. Keep their names and keep them together:
    requires device approval, approve the PS4 in the Tailscale admin console.
 
 5. Optional autostart: point GoldHEN AutoRun or your payload manager at
-   `/data/tailscale/orbistunnel.elf`. Make sure `orbistunnel.go` stays next to
-   it; the launcher always reads `/data/tailscale/orbistunnel.go`.
+   `/data/payloads/orbistunnel.elf`. The launcher always reads
+   `/data/tailscale/orbistunnel.go`, so that file has to stay where it is.
 
 ### Updating
 
-Updates are manual right now. Replace **both** `orbistunnel.elf` and
-`orbistunnel.go` in `/data/tailscale/` with the new release files, then start
-`orbistunnel.elf` again. Your config and login state are preserved. I haven't
-wired up in-page self-update for the two-file layout yet.
+Updates are manual right now. Replace both files, in their two locations, with
+the new release files, then start `orbistunnel.elf` again:
+
+- `/data/payloads/orbistunnel.elf`
+- `/data/tailscale/orbistunnel.go`
+
+Your config and login state live in `/data/tailscale/` and are preserved. I
+haven't wired up in-page self-update for the two-file layout yet.
 
 ## Remote Play (PXPlay / Chiaki)
 
