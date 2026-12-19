@@ -343,7 +343,7 @@ func validPayloadPath(p string) error {
 		return nil
 	}
 	if !strings.HasPrefix(p, "/") {
-		return errors.New("it must be a full path, such as /data/pldmgr/payloads/Tailscale/tailscale.elf")
+		return errors.New("it must be a full path, such as /data/tailscale/orbistunnel.elf")
 	}
 	if path.Clean(p) != p {
 		return errors.New("it must not contain .. or doubled slashes")
