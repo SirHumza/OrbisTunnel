@@ -7,10 +7,11 @@ driver. OrbisTunnel runs Tailscale entirely in userspace (`tsnet` + netstack),
 sits in the background at low priority, and forwards TCP connections plus the
 UDP ports Remote Play needs to `127.0.0.1` on the console.
 
-> **Beta, and PS4 9.00 only.** I've only tested this on PS4 firmware 9.00
-> with GoldHEN, so that's the only setup I can vouch for. Other firmware,
-> jailbreaks, and console models are untested. It runs homebrew with full
-> privileges on a jailbroken console — use it at your own risk.
+> **Beta.** Works on any jailbroken PS4 that can load an ELF payload — GoldHEN
+> plus an ELF loader on port `9021`. I've verified **9.00** and **14.02**, and
+> there is no firmware-specific code in it, so newer firmware should behave the
+> same. It runs homebrew with full privileges on a jailbroken console — use it
+> at your own risk.
 >
 > Not affiliated with or endorsed by Tailscale Inc. or Sony. I took
 > inspiration from [holdmysocks/ps5-tailscale](https://github.com/holdmysocks/ps5-tailscale)
@@ -42,9 +43,24 @@ UDP ports Remote Play needs to `127.0.0.1` on the console.
 - **Taildrop receive**, an optional outbound HTTP proxy, and optional update
   checks (off by default).
 
+## What this is not
+
+- **Not a system-wide VPN for the console.** Games, PSN traffic and the PS4
+  browser do not go through Tailscale. Tailscale runs inside one process;
+  nothing on the console changes its IP or its routing table.
+- **Not available in rest mode.** Nothing runs while the console sleeps, so
+  the PS4 drops off the tailnet then. It rejoins on its own once the console
+  is awake again.
+- **Not a replacement for wake-on-LAN.** You still need the console powered on
+  (or woken by something else) before you can reach it.
+- **Not booted on every firmware myself.** 9.00 and 14.02 are what I've run it
+  on. Nothing in the payload is version-specific, so any firmware that can load
+  an ELF payload should work — I just can't vouch for one I haven't tested.
+
 ## Requirements
 
-- Jailbroken PS4 with GoldHEN (only firmware **9.00** is tested).
+- Jailbroken PS4 with GoldHEN and an ELF loader (verified on firmware **9.00**
+  and **14.02**; any firmware that can load an ELF payload should work).
 - An ELF loader that accepts `file:/path` on TCP port `9021` (GoldHEN / elfldr
   as used on my console).
 - A Tailscale account and either a reusable auth key or a browser to log in.
@@ -237,7 +253,9 @@ set, requests from other hosts need a valid session cookie. Don't paste your
 
 ## Verification
 
-Tested on **PS4 firmware 9.00 with GoldHEN** on 2026-12-19:
+Tested on **PS4 firmware 9.00 and 14.02 with GoldHEN** on 2026-12-19. The
+payload has no firmware-specific code, so other jailbroken firmware should
+work the same:
 
 - Payload launch (`elfldr:9021`), headless login, stable tailnet `100.x`
   address, and MagicDNS name.
@@ -253,7 +271,8 @@ Tested on **PS4 firmware 9.00 with GoldHEN** on 2026-12-19:
 - Process monitor: 9 threads, ~60–65 MB RSS, sleeping state, no pending
   signals; `GOMAXPROCS=4`, `GOGC=50`, `GOMEMLIMIT=128MiB`.
 
-Not tested: other PS4 firmware versions, other jailbreaks or console models,
+Not tested: firmware other than 9.00 and 14.02 (nothing is version-specific,
+but I haven't booted it there), other jailbreaks or console models,
 the Android version of PXPlay, other Remote Play clients, Taildrop, Sunshine,
 subnet routes, or exit-node behavior.
 
