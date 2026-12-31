@@ -7,18 +7,22 @@ driver. OrbisTunnel runs Tailscale entirely in userspace (`tsnet` + netstack),
 sits in the background at low priority, and forwards TCP connections plus the
 UDP ports Remote Play needs to `127.0.0.1` on the console.
 
-> **Beta. Works on all jailbroken firmware** — it's an ELF payload with no
-> version-specific code, so anywhere GoldHEN and an ELF loader on port `9021`
-> run, it runs. I've verified **9.00** and **14.02**. It runs homebrew with full
-> privileges on a jailbroken console — use it at your own risk.
+> **Works on all jailbroken firmware** — there is no version-specific code,
+> so anywhere GoldHEN and a payload loader on port `9021` run, it runs. I've
+> verified **9.00** and **14.02**. **On firmware 14.00+ (GoldHEN 14+) you must
+> use `orbistunnel.bin`** — GoldHEN 14+ can exit silently on the plain ELF;
+> that's a GoldHEN loader issue, not OrbisTunnel. On older firmware use
+> `orbistunnel.elf` or the `.bin`. It runs homebrew with full privileges on a
+> jailbroken console — use it at your own risk.
 >
 > Not affiliated with or endorsed by Tailscale Inc. or Sony. I took
 > inspiration from [holdmysocks/ps5-tailscale](https://github.com/holdmysocks/ps5-tailscale)
 > (userspace Tailscale payload + status page), but this is a separate PS4
 > project, not a fork.
 
-**Download:** [OrbisTunnel v0.1.0-beta](https://github.com/SirHumza/OrbisTunnel/releases/tag/v0.1.0-beta)
-— grab both `orbistunnel.elf` and `orbistunnel.go`.
+**Download:** [OrbisTunnel v1.0.0](https://github.com/SirHumza/OrbisTunnel/releases/tag/v1.0.0)
+— grab `orbistunnel.bin` (firmware **14.00+** / GoldHEN 14+) or
+`orbistunnel.elf` (older firmware), plus `orbistunnel.go`.
 
 ## What it does
 
@@ -54,12 +58,13 @@ UDP ports Remote Play needs to `127.0.0.1` on the console.
   (or woken by something else) before you can reach it.
 - **Firmware coverage.** Works on all jailbroken firmware; there is no
   version-specific code in it. I've personally run it on 9.00 and 14.02, and
-  other jailbreaks and console models are untested.
+  other jailbreaks and console models are untested. Firmware **14.00+**
+  requires the `.bin` wrapper because of a GoldHEN 14+ ELF loader issue.
 
 ## Requirements
 
-- Jailbroken PS4 with GoldHEN and an ELF loader — any firmware (verified on
-  **9.00** and **14.02**).
+- Jailbroken PS4 with GoldHEN and a payload loader — any firmware (verified on
+  **9.00** and **14.02**). Firmware **14.00+** must use `orbistunnel.bin`.
 - An ELF loader that accepts `file:/path` on TCP port `9021` (GoldHEN / elfldr
   as used on my console).
 - A Tailscale account and either a reusable auth key or a browser to log in.
@@ -67,21 +72,29 @@ UDP ports Remote Play needs to `127.0.0.1` on the console.
 
 ## Install
 
-You need **both** release files. Keep their names. They go in two different
-places — the launcher is an ordinary payload, the Go image is read from a fixed
-path:
+You need the launcher and the Go image. Keep their names. They go in two
+different places — the launcher is an ordinary payload, the Go image is read
+from a fixed path:
 
-- `orbistunnel.elf` — small launcher loaded by the ELF loader. Lives wherever
-  your payloads live, e.g. `/data/payloads/orbistunnel.elf`.
+- `orbistunnel.bin` (**firmware 14.00+ / GoldHEN 14+**) or
+  `orbistunnel.elf` (older firmware) — small launcher loaded by the payload
+  loader. Lives wherever your payloads live, e.g.
+  `/data/payloads/orbistunnel.bin` or `/data/payloads/orbistunnel.elf`.
+  Use the `.bin` on 14.00+: GoldHEN 14+ has an ELF loader issue where the
+  plain `.elf` can exit silently.
 - `orbistunnel.go` — the multi-megabyte Go PIE image the launcher loads from
   `/data/tailscale/orbistunnel.go` at runtime. That path is compiled in, so it
   has to be exactly there. (It's a compiled image, not source code you build on
   the PS4.)
 
-1. Copy the two files to their locations (GoldHEN FTP on port `2121`, USB, or
-   your payload manager):
+1. Copy the files to their locations (GoldHEN FTP on port `2121`, USB, or
+   your payload manager). On **firmware 14.00+** copy `orbistunnel.bin`; on
+   older firmware copy `orbistunnel.elf`:
 
    ```bash
+   # firmware 14.00+ (GoldHEN 14+)
+   curl -T orbistunnel.bin --user anonymous: ftp://<ps4-lan-ip>:2121/data/payloads/orbistunnel.bin
+   # older firmware
    curl -T orbistunnel.elf --user anonymous: ftp://<ps4-lan-ip>:2121/data/payloads/orbistunnel.elf
    curl -T orbistunnel.go  --user anonymous: ftp://<ps4-lan-ip>:2121/data/tailscale/orbistunnel.go
    ```
@@ -108,14 +121,15 @@ path:
    Keep this file private (`chmod 600`). It holds your auth key. If you leave
    out `authKey`, open the status page and log in there instead.
 
-3. Start the payload by telling the ELF loader on port `9021` to load the
-   launcher:
+3. Start the payload by telling the payload loader on port `9021` to load the
+   launcher (use `orbistunnel.bin` on firmware 14.00+, `orbistunnel.elf` on
+   older firmware — or launch the `.bin` from the GoldHEN payload menu):
 
    ```bash
    python3 - <<'EOF'
    import socket
    s = socket.create_connection(("<ps4-lan-ip>", 9021), 5)
-   s.sendall(b"file:/data/payloads/orbistunnel.elf\n")
+   s.sendall(b"file:/data/payloads/orbistunnel.bin\n")  # .elf on older firmware
    s.shutdown(socket.SHUT_WR)
    s.close()
    EOF
@@ -126,15 +140,17 @@ path:
    requires device approval, approve the PS4 in the Tailscale admin console.
 
 5. Optional autostart: point GoldHEN AutoRun or your payload manager at
-   `/data/payloads/orbistunnel.elf`. The launcher always reads
+   `/data/payloads/orbistunnel.bin` (firmware 14.00+) or
+   `/data/payloads/orbistunnel.elf` (older firmware). The launcher always reads
    `/data/tailscale/orbistunnel.go`, so that file has to stay where it is.
 
 ### Updating
 
-Updates are manual right now. Replace both files, in their two locations, with
-the new release files, then start `orbistunnel.elf` again:
+Updates are manual right now. Replace the launcher and Go image in their two
+locations with the new release files, then start the launcher again:
 
-- `/data/payloads/orbistunnel.elf`
+- `/data/payloads/orbistunnel.bin` (firmware 14.00+) or
+  `/data/payloads/orbistunnel.elf` (older firmware)
 - `/data/tailscale/orbistunnel.go`
 
 Your config and login state live in `/data/tailscale/` and are preserved. I

@@ -7,11 +7,12 @@
 #
 # Outputs:
 #   dist/orbistunnel.elf   small C launcher loaded by the ELF loader
+#   dist/orbistunnel.bin   GoldHEN 14+ wrapper around the same launcher
 #   dist/orbistunnel.go    Go PIE image loaded by the launcher at runtime
 
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-VERSION="${VERSION:-0.1.0}"
+VERSION="${VERSION:-1.0.0}"
 OUT="${OUT:-$ROOT/dist}"
 
 : "${GOROOT:?set GOROOT to the patched Go 1.27.1 tree}"
@@ -52,5 +53,8 @@ echo "==> building PS4 launcher"
     "$ROOT/launcher/report.c"
 )
 
+echo "==> wrapping launcher for GoldHEN 14+"
+python3 "$ROOT/scripts/build_bin.py" "$OUT/orbistunnel.elf" "$OUT/orbistunnel.bin"
+
 echo "==> done"
-ls -l "$OUT/orbistunnel.elf" "$OUT/orbistunnel.go"
+ls -l "$OUT/orbistunnel.elf" "$OUT/orbistunnel.bin" "$OUT/orbistunnel.go"

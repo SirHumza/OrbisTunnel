@@ -59,7 +59,12 @@ VERSION=0.1.0 \
 Outputs:
 
 - `dist/orbistunnel.elf` (~110 KB launcher)
+- `dist/orbistunnel.bin` (~111 KB GoldHEN 14+ wrapper around the same launcher)
 - `dist/orbistunnel.go` (~25 MB FreeBSD/amd64 PIE Go image)
+
+`scripts/build_bin.py` wraps the launcher ELF in a 512-byte raw loader stub
+using host `clang` and `ld.lld`. Firmware **14.00+** (GoldHEN 14+) must launch
+the `.bin`; the plain `.elf` can exit silently on those loaders.
 
 Copy both to `/data/tailscale/` on the PS4. The launcher always loads
 `/data/tailscale/orbistunnel.go`; `GO_IMAGE_PATH` can be overridden at

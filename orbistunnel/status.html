@@ -286,9 +286,11 @@
           <span class="heading">Updates are manual on PS4</span>
           <span class="hint">Download the new release from
             <a href="https://github.com/SirHumza/OrbisTunnel/releases" target="_blank" rel="noopener">GitHub Releases</a>,
-            copy both <code>orbistunnel.elf</code> and <code>orbistunnel.go</code> to <code>/data/tailscale/</code>
-            (GoldHEN FTP port 2121 works), then start <code>/data/tailscale/orbistunnel.elf</code> again with the
-            ELF loader. Settings and login state are kept. In-page installation is not available for this build.</span>
+            copy the launcher to <code>/data/payloads/</code> (<code>orbistunnel.bin</code> on firmware 14.00+,
+            <code>orbistunnel.elf</code> on older firmware) and <code>orbistunnel.go</code> to <code>/data/tailscale/</code>
+            (GoldHEN FTP port 2121 works), then start the launcher again with the payload loader. On firmware 14.00+
+            you must use the <code>.bin</code> (GoldHEN 14+ ELF loader issue). Settings and login state are kept.
+            In-page installation is not available for this build.</span>
         </div>
         <label class="field">Status page address
           <input type="text" id="set-webaddr" autocomplete="off">
@@ -626,7 +628,7 @@ async function refresh() {
   $('btn-update').classList.toggle('hidden', !s.canUpdate || busy);
   $('btn-update').textContent = 'Install ' + (s.latestVersion || 'it');
   // Updates on PS4 are manual: both the launcher and the Go image are replaced.
-  autoloadWarning = 'Replace both /data/tailscale/orbistunnel.elf and /data/tailscale/orbistunnel.go with the new release files, then start orbistunnel.elf again.';
+  autoloadWarning = 'Replace the launcher in /data/payloads/ (orbistunnel.bin on firmware 14.00+, orbistunnel.elf on older firmware) and /data/tailscale/orbistunnel.go with the new release files, then start the launcher again.';
   show('updatewarn', s.canUpdate && !busy ? autoloadWarning : '');
   show('updatestate', {
     downloading: 'Downloading version ' + upd.version + (upd.percent ? ' (' + upd.percent + '%)' : '') + '…',
